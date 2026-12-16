@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: plakar
+  namespace: plakar
+spec:
+  serviceAccountName: plakar-vm-backup
+  # only needed where a DNS search domain answers for plakar.io
+  dnsConfig:
+    options:
+      - name: ndots
+        value: "1"
+  # only needed while the ghcr.io package is private
+  # imagePullSecrets:
+  #   - name: ghcr
+  volumes:
+    - name: store
+      secret:
+        secretName: plakar-store
+  containers:
+    - name: plakar
+      image: ghcr.io/coulof/plakar-k8s:1.1.8
+      env:
+        - name: PLAKAR_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: plakar-token
+              key: PLAKAR_TOKEN
+      volumeMounts:
+        - name: store
+          mountPath: /etc/plakar
+          readOnly: true
+      readinessProbe:
+        exec:
+          command: ["test", "-f", "/tmp/plakar-ready"]
+        periodSeconds: 5
